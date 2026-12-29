@@ -5,6 +5,7 @@ metadata:
 spec:
   failurePolicy: Fail
   (validations[0].message): CN must be prefixed with the namespace
+  (validations[1].message): CA certificates cannot be requested from this issuer
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicyBinding
@@ -12,6 +13,22 @@ metadata:
   name: require-cn-to-start-with-namespace-binding
 spec:
   policyName: require-cn-to-start-with-namespace
+  validationActions: [Deny]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: require-cert-manager-for-certificate-requests
+spec:
+  failurePolicy: Fail
+  (validations[0].message): Only cert-manager can create a CertificateRequest for this issuer
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: require-cert-manager-for-certificate-requests-binding
+spec:
+  policyName: require-cert-manager-for-certificate-requests
   validationActions: [Deny]
 ---
 apiVersion: admissionregistration.k8s.io/v1

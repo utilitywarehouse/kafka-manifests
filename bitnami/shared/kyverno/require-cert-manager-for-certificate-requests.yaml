@@ -1,0 +1,31 @@
+# Require cert-manager to create CertificateRequests
+# Prevent tenants from bypassing Certificate CN validation by creating a
+# CertificateRequest directly for an issuer trusted by Kafka.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: require-cert-manager-for-certificate-requests
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["cert-manager.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["certificaterequests"]
+  matchConditions:
+    - name: is-target-issuer
+      expression: >-
+        object.spec.?issuerRef.?name.orValue("") in ['kafka-shared-selfsigned-issuer', 'aws-pca']
+  validations:
+    - expression: >-
+        request.userInfo.username == 'system:serviceaccount:kube-system:cert-manager'
+      message: "Only cert-manager can create a CertificateRequest for this issuer"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: require-cert-manager-for-certificate-requests-binding
+spec:
+  policyName: require-cert-manager-for-certificate-requests
+  validationActions: [Deny]

@@ -1,0 +1,9 @@
+apiVersion: cert-manager.io/v1
+kind: CertificateRequest
+metadata:
+  name: allowed-cert-manager-certificate-request
+  namespace: team-c
+spec:
+  request: ZHVtbXk=
+  issuerRef:
+    name: kafka-shared-selfsigned-issuer # Target issuer, cert-manager requester (PASS)

@@ -8,6 +8,8 @@ spec:
       try:
         - apply:
             file: certificates-crd.yaml
+        - apply:
+            file: certificaterequests-crd.yaml
 
         - apply:
             file: prerequisite-resources.yaml
@@ -18,6 +20,8 @@ spec:
             file: ../mount-kafka-cert-volume.yaml
         - apply:
             file: ../require-ns-in-certificate-cn.yaml
+        - apply:
+            file: ../require-cert-manager-for-certificate-requests.yaml
         - apply:
             file: ../generate-kafka-certificate.yaml
 
@@ -70,6 +74,41 @@ spec:
                 check:
                   ($error != null): true
                   "(contains(to_string($error), 'CN must be prefixed with the namespace'))": true
+              - match:
+                  apiVersion: cert-manager.io/v1
+                  kind: Certificate
+                  metadata:
+                    name: invalid-ca-cert
+                check:
+                  ($error != null): true
+                  "(contains(to_string($error), 'CA certificates cannot be requested from this issuer'))": true
+              - match:
+                  apiVersion: cert-manager.io/v1
+                  kind: CertificateRequest
+                  metadata:
+                    name: invalid-cert-request
+                check:
+                  ($error != null): true
+                  "(contains(to_string($error), 'Only cert-manager can create a CertificateRequest for this issuer'))": true
+              - match:
+                  apiVersion: cert-manager.io/v1
+                  kind: CertificateRequest
+                  metadata:
+                    name: invalid-aws-pca-cert-request
+                check:
+                  ($error != null): true
+                  "(contains(to_string($error), 'Only cert-manager can create a CertificateRequest for this issuer'))": true
+
+    - name: allow-cert-manager-certificate-request
+      try:
+        - command:
+            entrypoint: kubectl
+            args:
+              - create
+              - --dry-run=server
+              - --as=system:serviceaccount:kube-system:cert-manager
+              - -f
+              - /repo/bitnami/shared/kyverno/test/allowed-cert-manager-certificate-request.yaml
 
     - name: assert-kafka-deployment-cert-mount
       try:

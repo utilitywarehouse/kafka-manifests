@@ -31,6 +31,48 @@ spec:
     name: some-other-issuer # Doesn't match precondition issuers (SKIP)
   secretName: skip-cert
 ---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: invalid-ca-cert
+  namespace: team-c
+spec:
+  commonName: "team-c/invalid-ca" # Valid CN prefix but CA certificate (FAIL)
+  isCA: true
+  issuerRef:
+    name: kafka-shared-selfsigned-issuer
+  secretName: invalid-ca-cert
+---
+apiVersion: cert-manager.io/v1
+kind: CertificateRequest
+metadata:
+  name: skip-cert-request
+  namespace: team-c
+spec:
+  request: ZHVtbXk=
+  issuerRef:
+    name: some-other-issuer # Doesn't match target issuers (SKIP)
+---
+apiVersion: cert-manager.io/v1
+kind: CertificateRequest
+metadata:
+  name: invalid-cert-request
+  namespace: team-c
+spec:
+  request: ZHVtbXk=
+  issuerRef:
+    name: kafka-shared-selfsigned-issuer # Target issuer, non-cert-manager requester (FAIL)
+---
+apiVersion: cert-manager.io/v1
+kind: CertificateRequest
+metadata:
+  name: invalid-aws-pca-cert-request
+  namespace: team-c
+spec:
+  request: ZHVtbXk=
+  issuerRef:
+    name: aws-pca # Target issuer, non-cert-manager requester (FAIL)
+---
 # Mock Resources for Generation & Mutation Policies
 apiVersion: apps/v1
 kind: Deployment
