@@ -4,4 +4,5 @@ kind: Kustomization
 resources:
   - generate-kafka-certificate.yaml
   - mount-kafka-cert-volume.yaml
+  - require-cert-manager-for-certificate-requests.yaml
   - require-ns-in-certificate-cn.yaml
